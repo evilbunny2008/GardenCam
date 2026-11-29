@@ -1,3 +1,17 @@
+## 0.0.9 - unreleased
+
+### Changes
+- New app icon: a green leaf with a camera lens at its centre, replacing the plain video-camera
+  outline. It has a themed (monochrome) layer for Android 13+ themed icons, and the alert
+  notification icon uses the same shape.
+
+## 0.0.8 - unreleased
+
+### Fixes
+- Pan/tilt commands are sent to the camera one at a time, in order. A move still being sent when
+  the finger was lifted could reach the camera after the Stop, so the camera kept turning (or moves
+  arrived out of order), which made PTZ feel slow and overshoot.
+
 ## 0.0.7 - unreleased
 
 ### Fixes

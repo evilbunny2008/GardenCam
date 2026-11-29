@@ -1,18 +1,25 @@
+<!-- Notification small icon: the monochrome launcher glyph cropped to fill the canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="30"
-    android:viewportHeight="30">
-  <path
-      android:pathData="M3,6L17,6A2,2 0,0 1,19 8L19,21A2,2 0,0 1,17 23L3,23A2,2 0,0 1,1 21L1,8A2,2 0,0 1,3 6z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#ffffff"
-      android:strokeColor="#ffffff"/>
-  <path
-      android:pathData="M22,12L29,8L29,22L22,18z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#ffffff"
-      android:strokeColor="#ffffff"/>
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+  <group
+      android:translateX="-18"
+      android:translateY="-18">
+    <group
+        android:rotation="45"
+        android:pivotX="54"
+        android:pivotY="54">
+    <path
+        android:fillType="evenOdd"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24C77,38 77,70 54,84C31,70 31,38 54,24ZM41,54a13,13 0,1 0,26 0a13,13 0,1 0,-26 0zM46.5,54a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0zM50.2,54a3.8,3.8 0,1 0,7.6 0a3.8,3.8 0,1 0,-7.6 0z"/>
+    <path
+        android:pathData="M54,83L54,90"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"/>
+    </group>
+  </group>
 </vector>

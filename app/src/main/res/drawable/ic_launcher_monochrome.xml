@@ -1,0 +1,21 @@
+<!-- Themed-icon (monochrome) layer for the adaptive launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <group
+      android:rotation="45"
+      android:pivotX="54"
+      android:pivotY="54">
+    <path
+        android:fillType="evenOdd"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24C77,38 77,70 54,84C31,70 31,38 54,24ZM41,54a13,13 0,1 0,26 0a13,13 0,1 0,-26 0zM46.5,54a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0zM50.2,54a3.8,3.8 0,1 0,7.6 0a3.8,3.8 0,1 0,-7.6 0z"/>
+    <path
+        android:pathData="M54,83L54,90"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"/>
+  </group>
+</vector>

@@ -2,6 +2,8 @@ package com.odiousapps.gardencam.onvif
 
 import com.odiousapps.gardencam.StreamDataModel
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -20,6 +22,12 @@ class PTZGestureController(
     // Rate limiting
     private var lastCommandTime = 0L
     private val commandInterval get() = stream.ptzRateLimit // Use stream-specific rate limit
+
+    // PTZ requests are blocking HTTP calls, which cancelling a coroutine doesn't interrupt. Send
+    // them one at a time so they reach the camera in order: otherwise a move still in flight could
+    // arrive after the Stop, and the camera would keep turning after the finger is lifted. A move
+    // still waiting for its turn is dropped when a newer one (or the Stop) cancels it.
+    private val commandLock = Mutex()
     
     override fun onGestureStart() {
         android.util.Log.d("PTZ_GESTURE", "Gesture started")
@@ -57,38 +65,40 @@ class PTZGestureController(
         
         moveJob?.cancel()
         moveJob = scope.launch {
-            try {
-                android.util.Log.d("PTZ_GESTURE", "Sending PTZ move command")
-                
-                // Apply inversion settings from stream configuration
-                val invertedPanSpeed = if (stream.invertHorizontalPTZ) -currentPanSpeed else currentPanSpeed
-                val invertedTiltSpeed = if (stream.invertVerticalPTZ) -currentTiltSpeed else currentTiltSpeed
-                
-                // Determine movement direction
-                val direction = when {
-                    abs(invertedPanSpeed) > abs(invertedTiltSpeed) -> {
-                        if (invertedPanSpeed > 0) PTZDirection.RIGHT else PTZDirection.LEFT
+            commandLock.withLock {
+                try {
+                    android.util.Log.d("PTZ_GESTURE", "Sending PTZ move command")
+                    
+                    // Apply inversion settings from stream configuration
+                    val invertedPanSpeed = if (stream.invertHorizontalPTZ) -currentPanSpeed else currentPanSpeed
+                    val invertedTiltSpeed = if (stream.invertVerticalPTZ) -currentTiltSpeed else currentTiltSpeed
+                    
+                    // Determine movement direction
+                    val direction = when {
+                        abs(invertedPanSpeed) > abs(invertedTiltSpeed) -> {
+                            if (invertedPanSpeed > 0) PTZDirection.RIGHT else PTZDirection.LEFT
+                        }
+                        else -> {
+                            if (invertedTiltSpeed > 0) PTZDirection.UP else PTZDirection.DOWN
+                        }
                     }
-                    else -> {
-                        if (invertedTiltSpeed > 0) PTZDirection.UP else PTZDirection.DOWN
-                    }
+                    
+                    // Use the calculated speed with multiplier
+                    val speed = kotlin.math.max(abs(invertedPanSpeed), abs(invertedTiltSpeed)) * 20f
+                    val clampedSpeed = kotlin.math.min(speed, 1.0f)
+                    val finalSpeed = kotlin.math.max(clampedSpeed, 0.1f) // Minimum 0.1 for precise control
+                    
+                    android.util.Log.d("PTZ_SPEED", "FINAL SPEED CALCULATION:")
+                    android.util.Log.d("PTZ_SPEED", "Raw speed: $speed")
+                    android.util.Log.d("PTZ_SPEED", "Clamped speed: $clampedSpeed") 
+                    android.util.Log.d("PTZ_SPEED", "Final speed sent to camera: $finalSpeed")
+                    android.util.Log.d("PTZ_SPEED", "Speed multiplier applied: $speedMultiplier")
+                    
+                    ptzController.continuousMove(direction, finalSpeed)
+                    
+                } catch (e: Exception) {
+                    // Handle PTZ command errors silently
                 }
-                
-                // Use the calculated speed with multiplier
-                val speed = kotlin.math.max(abs(invertedPanSpeed), abs(invertedTiltSpeed)) * 20f
-                val clampedSpeed = kotlin.math.min(speed, 1.0f)
-                val finalSpeed = kotlin.math.max(clampedSpeed, 0.1f) // Minimum 0.1 for precise control
-                
-                android.util.Log.d("PTZ_SPEED", "FINAL SPEED CALCULATION:")
-                android.util.Log.d("PTZ_SPEED", "Raw speed: $speed")
-                android.util.Log.d("PTZ_SPEED", "Clamped speed: $clampedSpeed") 
-                android.util.Log.d("PTZ_SPEED", "Final speed sent to camera: $finalSpeed")
-                android.util.Log.d("PTZ_SPEED", "Speed multiplier applied: $speedMultiplier")
-                
-                ptzController.continuousMove(direction, finalSpeed)
-                
-            } catch (e: Exception) {
-                // Handle PTZ command errors silently
             }
         }
     }
@@ -106,11 +116,14 @@ class PTZGestureController(
         android.util.Log.d("PTZ_GESTURE", "Gesture ended, stopping PTZ movement")
         moveJob?.cancel()
         scope.launch {
-            try {
-                ptzController.stop()
-                android.util.Log.d("PTZ_GESTURE", "PTZ movement stopped")
-            } catch (e: Exception) {
-                android.util.Log.e("PTZ_GESTURE", "Error stopping PTZ movement: ${e.message}")
+            // Waits for a move already being sent, so the Stop always arrives last
+            commandLock.withLock {
+                try {
+                    ptzController.stop()
+                    android.util.Log.d("PTZ_GESTURE", "PTZ movement stopped")
+                } catch (e: Exception) {
+                    android.util.Log.e("PTZ_GESTURE", "Error stopping PTZ movement: ${e.message}")
+                }
             }
         }
         

@@ -14,8 +14,8 @@ android {
         applicationId 'com.odiousapps.gardencam'
         minSdk 24
         targetSdk 37
-        versionCode 7
-        versionName '0.0.7'
+        versionCode 9
+        versionName '0.0.9'
         base.archivesName = 'gardencam'
     }
     buildTypes {
@@ -102,8 +102,7 @@ abstract class CopyApkTask extends DefaultTask {
         destDir.mkdirs()
         apkDirectory.get().asFile.listFiles().findAll { it.name.endsWith('.apk') }.each { apk ->
             def dest = new File(destDir, apk.name)
-            java.nio.file.Files.copy(apk.toPath(), dest.toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            Files.copy(apk.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING)
             logger.lifecycle("copyApk: copied to $dest")
         }
     }

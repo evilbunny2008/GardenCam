@@ -1,0 +1,1 @@
+- Pan/tilt responds faster and stops where you let go
